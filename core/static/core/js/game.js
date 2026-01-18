@@ -8,29 +8,25 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnDare = document.getElementById('btn-dare');
     const closeModalBtn = document.getElementById('close-modal');
 
-    // Parse seeded data
     const challengesData = JSON.parse(document.getElementById('challenges-data').textContent);
 
-    let touches = {}; // Map of identifier -> {x, y, element}
-    let state = 'waiting'; // waiting, selecting, result
+    let touches = {};
+    let state = 'waiting';
     let selectionTimeout = null;
-
-    // Config
     const MIN_FINGERS = 2;
-    const SELECTION_DELAY = 2000; // ms to wait before picking
-    const ROULETTE_SPINS = 15;
+    const SELECTION_DELAY = 1500;
+    const ROULETTE_SPINS = 40;
 
-    // Sound effects (Optional - adding placeholders)
-    // const popSound = new Audio(...);
+    // Neon colors palette
+    const NEON_COLORS = ['#00f2ea', '#ff0050', '#4d4dff', '#ffff00', '#ff00ff'];
 
     touchLayer.addEventListener('touchstart', handleTouchStart, { passive: false });
     touchLayer.addEventListener('touchmove', handleTouchMove, { passive: false });
     touchLayer.addEventListener('touchend', handleTouchEnd, { passive: false });
     touchLayer.addEventListener('touchcancel', handleTouchEnd, { passive: false });
 
-    // Mouse fallback for testing on desktop
+    // Mouse fallback
     touchLayer.addEventListener('mousedown', (e) => {
-        // Mock a touch with ID 1
         handleTouchStart({
             preventDefault: () => { },
             changedTouches: [{ identifier: 1, pageX: e.pageX, pageY: e.pageY }]
@@ -71,14 +67,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function handleTouchEnd(e) {
         if (e.preventDefault) e.preventDefault();
-        // Always remove circles even if not waiting to clean up
         for (let i = 0; i < e.changedTouches.length; i++) {
             const t = e.changedTouches[i];
             removeCircle(t.identifier);
         }
 
         if (state === 'selecting') {
-            // Cancel selection if someone lifts finger
             cancelSelection();
         } else if (state === 'waiting') {
             checkGameState();
@@ -87,17 +81,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function createCircle(id, x, y) {
         const circle = document.createElement('div');
-        circle.className = 'finger-circle';
+        circle.className = 'finger-marker';
+        const color = NEON_COLORS[Math.floor(Math.random() * NEON_COLORS.length)];
+
+        // Apply neon styles
+        circle.style.borderColor = color;
+        circle.style.boxShadow = `0 0 20px ${color}, inset 0 0 20px ${color}`;
         circle.style.left = x + 'px';
         circle.style.top = y + 'px';
 
-        // Random color for each finger
-        const hue = Math.floor(Math.random() * 360);
-        circle.style.borderColor = `hsl(${hue}, 100%, 50%)`;
-        circle.style.boxShadow = `0 0 20px hsl(${hue}, 100%, 50%)`;
-
         touchLayer.appendChild(circle);
-        touches[id] = { element: circle, hue: hue };
+        touches[id] = { element: circle, color: color };
 
         if (selectionTimeout) {
             circle.classList.add('ready');
@@ -135,7 +129,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function startSelectionTimer() {
-        console.log("Starting selection timer...");
         Object.values(touches).forEach(t => t.element.classList.add('ready'));
         selectionTimeout = setTimeout(() => {
             selectionTimeout = null;
@@ -144,7 +137,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function cancelSelection() {
-        console.log("Selection cancelled");
         clearTimeout(selectionTimeout);
         selectionTimeout = null;
         Object.values(touches).forEach(t => t.element.classList.remove('ready'));
@@ -158,14 +150,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const ids = Object.keys(touches);
         let spins = 0;
         let currentIdx = 0;
+        let speed = 20;
 
-        const interval = setInterval(() => {
-            // Reset previous highlight
+        const runSpin = () => {
             ids.forEach(id => {
-                if (touches[id]) touches[id].element.classList.remove('winner');
+                if (touches[id]) {
+                    touches[id].element.classList.remove('winner');
+                    touches[id].element.style.backgroundColor = 'transparent';
+                }
             });
 
-            // Highlight next
             const id = ids[currentIdx];
             if (touches[id]) {
                 touches[id].element.classList.add('winner');
@@ -174,34 +168,50 @@ document.addEventListener('DOMContentLoaded', () => {
             spins++;
             currentIdx = (currentIdx + 1) % ids.length;
 
-            if (spins > ROULETTE_SPINS) {
-                clearInterval(interval);
-                selectWinner(ids[(currentIdx - 1 + ids.length) % ids.length]); // Previous one was the last highlighted
+            if (spins < ROULETTE_SPINS) {
+                // Decelerate
+                if (spins > ROULETTE_SPINS - 15) speed *= 1.1;
+                setTimeout(runSpin, speed);
+            } else {
+                selectWinner(ids[(currentIdx - 1 + ids.length) % ids.length]);
             }
-        }, 100);
+        };
+
+        runSpin();
     }
 
     function selectWinner(winnerId) {
         state = 'result';
-        // Highlight winner permanently
         if (touches[winnerId]) {
-            touches[winnerId].element.classList.add('winner');
-            touches[winnerId].element.style.backgroundColor = 'white';
+            const el = touches[winnerId].element;
+            const color = touches[winnerId].color;
+            el.classList.add('winner');
+            el.style.backgroundColor = color;
+            el.style.boxShadow = `0 0 50px ${color}, 0 0 100px white`;
+
+            // "Electric Shock" Confetti
+            const rect = el.getBoundingClientRect();
+            confetti({
+                particleCount: 100,
+                spread: 360,
+                startVelocity: 30,
+                origin: { x: (rect.left + 40) / window.innerWidth, y: (rect.top + 40) / window.innerHeight },
+                colors: [color, '#ffffff'],
+                zIndex: 200
+            });
         }
 
         setTimeout(() => {
             showChoiceModal();
-        }, 1000);
+        }, 1500);
     }
 
     function showChoiceModal() {
         choiceModal.classList.remove('hidden');
-        void choiceModal.offsetWidth;
         choiceModal.classList.add('visible');
     }
 
     function makeChoice(type) {
-        // Hide choice modal first
         choiceModal.classList.remove('visible');
         setTimeout(() => {
             choiceModal.classList.add('hidden');
@@ -216,13 +226,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const typeEl = document.getElementById('challenge-type');
         const textEl = document.getElementById('challenge-text');
 
-        typeEl.textContent = type.toUpperCase();
+        typeEl.textContent = type;
         typeEl.className = type === 'truth' ? 'type-truth' : 'type-dare';
         textEl.textContent = challenge.text;
 
         modal.classList.remove('hidden');
-        // Force reflow for transition
-        void modal.offsetWidth;
         modal.classList.add('visible');
     }
 
@@ -234,9 +242,6 @@ document.addEventListener('DOMContentLoaded', () => {
             choiceModal.classList.add('hidden');
             state = 'waiting';
 
-            // Clean up any remaining circles (users might have lifted fingers)
-            // But usually we assume they might keep them? 
-            // Better to force remove all and ask to place again to restart cleanly
             Object.keys(touches).forEach(id => removeCircle(id));
             touches = {};
             instructions.style.opacity = 1;
