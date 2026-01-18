@@ -1,0 +1,58 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Touch Roulette</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎯</text></svg>">
+    <link rel="stylesheet" href="{% static 'core/css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'core/css/choice_styles.css' %}">
+</head>
+
+<body>
+    <div id="app">
+        <div id="touch-layer">
+            <div id="instructions" class="pulse">
+                <h1>Touch to Start</h1>
+                <p>Place 2+ fingers on screen</p>
+            </div>
+        </div>
+
+        <!-- Selection Overlay -->
+        <div id="selection-layer" class="hidden">
+            <div class="winner-indicator"></div>
+        </div>
+
+        <!-- Choice Modal (Truth or Dare?) -->
+        <div id="choice-modal" class="modal hidden">
+            <div class="modal-content choice-container">
+                <h2>CHOOSE YOUR FATE</h2>
+                <div class="choice-buttons">
+                    <button id="btn-truth" class="choice-btn truth">TRUTH</button>
+                    <button id="btn-dare" class="choice-btn dare">DARE</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Challenge Modal -->
+        <div id="challenge-modal" class="modal hidden">
+            <div class="modal-content">
+                <h2 id="challenge-type"></h2>
+                <p id="challenge-text">...</p>
+                <div class="rating-stars" id="challenge-rating"></div>
+                <button id="close-modal">COMPLETED</button>
+            </div>
+        </div>
+    </div>
+
+    {{ challenges_json|json_script:"challenges-data" }}
+    <script src="{% static 'core/js/game.js' %}"></script>
+</body>
+
+</html>
